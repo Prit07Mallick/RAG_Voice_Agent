@@ -1,0 +1,1 @@
+Data Security Protocol: When an asset is lost, immediately reset all passwords and notify the security team. Remote wipe may be initiated for mobile devices.

@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Sampurna Voice Assistant</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#0f1626;
+      --panel2:#0c1220;
+      --border:rgba(255,255,255,.10);
+      --text:#eaf0ff;
+      --muted:#95a3c7;
+      --accent:#6aa8ff;
+      --accent2:#7c5cff;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --bubbleUser: rgba(106,168,255,.16);
+      --bubbleBot: rgba(255,255,255,.06);
+      --shadow: 0 18px 55px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 900px at 10% 10%, rgba(124,92,255,.25) 0%, rgba(11,15,23,0) 55%),
+        radial-gradient(1100px 800px at 90% 15%, rgba(106,168,255,.22) 0%, rgba(11,15,23,0) 55%),
+        var(--bg);
+      height:100vh;
+      overflow:hidden;
+    }
+
+    .app{
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      height:100vh;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-right: 1px solid var(--border);
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      background: rgba(255,255,255,.04);
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .logo{
+      width:36px;height:36px;border-radius:12px;
+      background: conic-gradient(from 180deg, var(--accent), var(--accent2), var(--accent));
+      box-shadow: 0 12px 35px rgba(106,168,255,.25);
+    }
+    .brand h1{font-size:14px;margin:0;letter-spacing:.3px}
+    .brand p{margin:2px 0 0 0;color:var(--muted);font-size:12px}
+
+    .card{
+      border:1px solid var(--border);
+      background: rgba(10,16,28,.55);
+      border-radius: var(--radius);
+      padding:12px;
+    }
+    .field label{display:block;font-size:12px;color:var(--muted);margin:8px 0 6px}
+    .field input, .field select{
+      width:100%;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:10px 12px;
+      outline:none;
+    }
+    .row{display:flex; gap:10px}
+    .row > *{flex:1}
+
+    .statusLine{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color:var(--muted);
+      font-size:12px;
+    }
+    .dot{width:9px;height:9px;border-radius:999px;background:var(--warn);box-shadow:0 0 0 4px rgba(245,158,11,.15)}
+    .dot.good{background:var(--good);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+    .dot.bad{background:var(--bad);box-shadow:0 0 0 4px rgba(239,68,68,.15)}
+    .smallBtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .btn{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      border-radius: 14px;
+      padding:10px 12px;
+      font-weight:800;
+      cursor:pointer;
+      transition:.15s transform ease, .15s opacity ease;
+    }
+    .btn:hover{transform: translateY(-1px)}
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(106,168,255,.95), rgba(124,92,255,.95));
+      border:0;
+      color:#07101f;
+      box-shadow: 0 18px 50px rgba(106,168,255,.25);
+    }
+    .btn.danger{
+      border-color: rgba(239,68,68,.35);
+      background: rgba(239,68,68,.12);
+      color:#ffd3d3;
+    }
+
+    /* Main */
+    .main{
+      display:flex;
+      flex-direction:column;
+      height:100vh;
+    }
+    .topbar{
+      padding:14px 18px;
+      border-bottom:1px solid var(--border);
+      background: rgba(10,16,28,.55);
+      backdrop-filter: blur(10px);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .topbar .title{
+      font-weight:900;
+      letter-spacing:.2px;
+    }
+    .topbar .hint{
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .chat{
+      flex:1;
+      padding:18px;
+      overflow:auto;
+    }
+    .msg{
+      display:flex;
+      gap:10px;
+      margin:12px 0;
+      align-items:flex-end;
+    }
+    .msg.user{justify-content:flex-end}
+    .bubble{
+      max-width: 760px;
+      padding:12px 14px;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.10);
+      background: var(--bubbleBot);
+      line-height:1.45;
+      white-space:pre-wrap;
+    }
+    .msg.user .bubble{
+      background: var(--bubbleUser);
+      border-color: rgba(106,168,255,.22);
+    }
+    .meta{
+      color:var(--muted);
+      font-size:11px;
+      margin-top:6px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .pill{
+      padding:4px 8px;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:999px;
+      background: rgba(255,255,255,.03);
+    }
+    .audioRow{margin-top:10px}
+    audio{width:100%}
+
+    /* Composer */
+    .composer{
+      padding:14px 18px;
+      border-top:1px solid var(--border);
+      background: rgba(10,16,28,.55);
+      backdrop-filter: blur(10px);
+    }
+    .composerInner{
+      display:flex;
+      gap:10px;
+      align-items:flex-end;
+    }
+    textarea{
+      flex:1;
+      min-height:48px;
+      max-height:160px;
+      resize:none;
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:12px 14px;
+      outline:none;
+      line-height:1.4;
+    }
+    .iconBtn{
+      width:48px;height:48px;border-radius:18px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      cursor:pointer;
+      display:grid;
+      place-items:center;
+      transition:.15s transform ease, .15s opacity ease;
+    }
+    .iconBtn:hover{transform: translateY(-1px)}
+    .iconBtn.primary{
+      border:0;
+      background: linear-gradient(135deg, rgba(106,168,255,.95), rgba(124,92,255,.95));
+      color:#07101f;
+    }
+    .micGlow{
+      box-shadow: 0 0 0 0 rgba(106,168,255,.0);
+      animation: none;
+    }
+    .micGlow.listening{
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse{
+      0%{ box-shadow: 0 0 0 0 rgba(106,168,255,.25); }
+      70%{ box-shadow: 0 0 0 16px rgba(106,168,255,.0); }
+      100%{ box-shadow: 0 0 0 0 rgba(106,168,255,.0); }
+    }
+
+    /* Mobile */
+    @media (max-width: 980px){
+      .app{grid-template-columns: 1fr;}
+      .sidebar{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Sampurna Assistant</h1>
+          <p>Text + Voice (Speechmatics)</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <label>Backend HTTP (/chat)</label>
+          <input id="httpUrl" value="http://127.0.0.1:8000"/>
+        </div>
+        <div class="field">
+          <label>Backend WS (/ws/voice)</label>
+          <input id="wsUrl" value="ws://127.0.0.1:8000/ws/voice"/>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Session ID</label>
+            <input id="sessionId" value="frontend_voice"/>
+          </div>
+          <div class="field">
+            <label>Voice</label>
+            <select id="ttsVoice">
+              <option value="">default</option>
+              <option value="sarah">sarah</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ✅ NEW: STT language selector -->
+        <div class="field">
+          <label>Speech Language (STT)</label>
+          <select id="sttLang">
+            <option value="auto">auto (recommended)</option>
+            <option value="en">English (en)</option>
+            <option value="hi">Hindi (hi)</option>
+            <option value="bn">Bengali (bn)</option>
+          </select>
+        </div>
+
+        <div class="statusLine">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="dot" id="connDot"></span>
+            <span id="connText">not checked</span>
+          </div>
+          <span id="modeText">mode: ready</span>
+        </div>
+
+        <div class="smallBtns">
+          <button class="btn" id="checkHealth">Check Health</button>
+          <button class="btn danger" id="clearChat">Clear Chat</button>
+        </div>
+
+        <div style="margin-top:10px;color:var(--muted);font-size:12px;line-height:1.45">
+          ✅ Text → text reply<br/>
+          ✅ Voice → STT → RAG → text + audio<br/>
+          ✅ Streaming TTS → tts_chunk playback queue<br/>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <div class="title">Gemini-style Chat UI</div>
+          <div class="hint">Text input = text reply. Mic input = text + audio reply.</div>
+        </div>
+        <div class="hint" id="langHint">Auto language: backend detects (EN/HI/BN)</div>
+      </div>
+
+      <section class="chat" id="chat"></section>
+
+      <footer class="composer">
+        <div class="composerInner">
+          <textarea id="textIn" placeholder="Type your message… (Enter to send, Shift+Enter for newline)"></textarea>
+
+          <!-- Mic -->
+          <button class="iconBtn micGlow" id="micBtn" title="Hold to speak / Click to start-stop">
+            <!-- mic icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Z" stroke="currentColor" stroke-width="2"/>
+              <path d="M19 11a7 7 0 0 1-14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <!-- Send -->
+          <button class="iconBtn primary" id="sendBtn" title="Send">
+            <!-- send icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M3 12l18-9-7 18-2-7-9-2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:12px">
+          <span class="pill" id="voiceState">voice: idle</span>
+          <span class="pill" id="audioMeter">peak: - | rms: -</span>
+          <span class="pill">Tip: Mic → wait 0.5s → speak → stop</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+<script>
+  // -----------------------------
+  // Utilities
+  // -----------------------------
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[c]));
+  }
+
+  function scrollToBottom(){
+    const el = $('chat');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function addMessage(role, text, meta={}){
+    const wrap = document.createElement('div');
+    wrap.className = `msg ${role}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text || "";
+
+    // meta
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'meta';
+    if (meta.language) metaDiv.innerHTML += `<span class="pill">lang: ${escapeHtml(meta.language)}</span>`;
+    if (meta.mode) metaDiv.innerHTML += `<span class="pill">${escapeHtml(meta.mode)}</span>`;
+    if (meta.time) metaDiv.innerHTML += `<span>${escapeHtml(meta.time)}</span>`;
+
+    const inner = document.createElement('div');
+    inner.appendChild(bubble);
+    if (meta.language || meta.mode || meta.time) inner.appendChild(metaDiv);
+
+    wrap.appendChild(inner);
+    $('chat').appendChild(wrap);
+    scrollToBottom();
+
+    return {wrap, bubble};
+  }
+
+  function nowTime(){
+    const d = new Date();
+    return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function typewriter(el, fullText, speed=12){
+    // Gemini-like typing feel (frontend illusion)
+    el.textContent = "";
+    let i = 0;
+    const timer = setInterval(() => {
+      i++;
+      el.textContent = fullText.slice(0, i);
+      scrollToBottom();
+      if (i >= fullText.length) clearInterval(timer);
+    }, speed);
+    return () => clearInterval(timer);
+  }
+
+  function b64ToBlob(b64, mime) {
+    const bin = atob(b64);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i=0; i<len; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], {type: mime});
+  }
+
+  // ✅ NEW: audio streaming queue (tts_chunk)
+  let audioQueue = [];
+  let playing = false;
+  let lastAudioUrl = null;
+
+  function enqueueAudioFromB64(b64, mime){
+    const blob = b64ToBlob(b64, mime || "audio/wav");
+    const url = URL.createObjectURL(blob);
+    const a = new Audio(url);
+    a.onended = () => {
+      try { URL.revokeObjectURL(url); } catch(e) {}
+      playing = false;
+      playNextAudio();
+    };
+    audioQueue.push(a);
+    playNextAudio();
+  }
+
+  function playNextAudio(){
+    if (playing) return;
+    const a = audioQueue.shift();
+    if (!a) return;
+    playing = true;
+    a.play().catch(()=>{
+      // autoplay may be blocked; user can click play from the audio element (we still keep queue)
+      playing = false;
+    });
+  }
+
+  // -----------------------------
+  // Health check
+  // -----------------------------
+  async function checkHealth(){
+    const httpUrl = $('httpUrl').value.trim();
+    $('connText').textContent = "checking…";
+    $('connDot').className = "dot";
+    try{
+      const r = await fetch(`${httpUrl}/health`);
+      const j = await r.json();
+      if (j.status === "healthy"){
+        $('connDot').className = "dot good";
+        $('connText').textContent = `healthy • docs=${j.documents || "?"}`;
+      }else{
+        $('connDot').className = "dot warn";
+        $('connText').textContent = `degraded • ${j.error || "unknown"}`;
+      }
+    }catch(e){
+      $('connDot').className = "dot bad";
+      $('connText').textContent = `offline • ${e}`;
+    }
+  }
+
+  $('checkHealth').onclick = checkHealth;
+  setTimeout(checkHealth, 500);
+
+  // -----------------------------
+  // Text -> /chat (text reply only)
+  // -----------------------------
+  async function sendText(){
+    const msg = $('textIn').value.trim();
+    if (!msg) return;
+    $('textIn').value = "";
+
+    addMessage("user", msg, {mode:"text", time: nowTime()});
+    $('modeText').textContent = "mode: thinking…";
+
+    const httpUrl = $('httpUrl').value.trim();
+    const sessionId = $('sessionId').value.trim();
+
+    // placeholder bot bubble
+    const bot = addMessage("bot", "Thinking…", {mode:"text", time: nowTime()});
+
+    try{
+      const r = await fetch(`${httpUrl}/chat`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({message: msg, session_id: sessionId})
+      });
+      const j = await r.json();
+      const ans = (j.response || "").trim();
+      $('langHint').textContent = `Auto language: ${j.language || "unknown"}`;
+      $('modeText').textContent = "mode: ready";
+
+      // typing animation
+      typewriter(bot.bubble, ans, 10);
+    }catch(e){
+      $('modeText').textContent = "mode: error";
+      bot.bubble.textContent = "Error: " + e;
+    }
+  }
+
+  $('sendBtn').onclick = sendText;
+
+  $('textIn').addEventListener('keydown', (e)=>{
+    if (e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      sendText();
+    }
+  });
+
+  $('clearChat').onclick = ()=>{
+    $('chat').innerHTML = "";
+    $('modeText').textContent = "mode: ready";
+  };
+
+  // -----------------------------
+  // Voice record -> /ws/voice (text + audio)
+  // -----------------------------
+  let mediaStream=null, audioCtx=null, processor=null, source=null;
+  let chunks=[];
+  let inputSampleRate=48000;
+  let recording=false;
+
+  function setVoiceState(s){
+    $('voiceState').textContent = `voice: ${s}`;
+  }
+
+  function resampleTo16k(input, inputRate) {
+    const targetRate = 16000;
+    if (inputRate === targetRate) return input;
+    const ratio = inputRate / targetRate;
+    const outLen = Math.round(input.length / ratio);
+    const out = new Float32Array(outLen);
+    for (let i=0;i<outLen;i++){
+      const idx=i*ratio;
+      const i0=Math.floor(idx);
+      const i1=Math.min(i0+1, input.length-1);
+      const frac=idx-i0;
+      out[i]=input[i0]*(1-frac)+input[i1]*frac;
+    }
+    return out;
+  }
+
+  function floatToPCM16LE(float32) {
+    const gain = 0.9;
+    const buffer = new ArrayBuffer(float32.length * 2);
+    const view = new DataView(buffer);
+    let offset = 0;
+    for (let i = 0; i < float32.length; i++, offset += 2) {
+      let s = Math.max(-1, Math.min(1, float32[i] * gain));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return buffer;
+  }
+
+  async function startRecording(){
+    chunks=[];
+    try{
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio:{
+          channelCount:1,
+          echoCancellation:false,
+          noiseSuppression:false,
+          autoGainControl:false
+        }
+      });
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      inputSampleRate = audioCtx.sampleRate;
+      source = audioCtx.createMediaStreamSource(mediaStream);
+      processor = audioCtx.createScriptProcessor(1024, 1, 1);
+
+      source.connect(processor);
+      processor.connect(audioCtx.destination);
+
+      processor.onaudioprocess = (e)=>{
+        if (!recording) return;
+        chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+
+      recording = true;
+      $('micBtn').classList.add('listening');
+      setVoiceState("listening…");
+      $('modeText').textContent = "mode: listening…";
+    }catch(e){
+      setVoiceState("mic error");
+      $('modeText').textContent = "mode: error";
+      addMessage("bot", "Mic error: " + e, {mode:"voice", time: nowTime()});
+    }
+  }
+
+  async function stopRecording(){
+    recording = false;
+    $('micBtn').classList.remove('listening');
+    setVoiceState("processing…");
+    $('modeText').textContent = "mode: processing…";
+
+    try{
+      if (processor) processor.disconnect();
+      if (source) source.disconnect();
+      if (mediaStream) mediaStream.getTracks().forEach(t=>t.stop());
+      if (audioCtx) await audioCtx.close();
+
+      // merge + trailing silence
+      let total=0;
+      for (const c of chunks) total += c.length;
+
+      const extraSilenceSec = 0.6;
+      const extraSamples = Math.floor(inputSampleRate * extraSilenceSec);
+
+      const merged = new Float32Array(total + extraSamples);
+      let off=0;
+      for (const c of chunks){ merged.set(c, off); off += c.length; }
+
+      const resampled = resampleTo16k(merged, inputSampleRate);
+
+      // energy meter
+      let peak=0, sumsq=0;
+      for (let i=0;i<resampled.length;i++){
+        const v=resampled[i];
+        const av=Math.abs(v);
+        if (av>peak) peak=av;
+        sumsq += v*v;
+      }
+      const rms = Math.sqrt(sumsq/Math.max(1,resampled.length));
+      $('audioMeter').textContent = `peak: ${peak.toFixed(3)} | rms: ${rms.toFixed(3)}`;
+
+      const pcmBuffer = floatToPCM16LE(resampled);
+
+      // ✅ NEW: reset streaming queue for this new response
+      audioQueue = [];
+      playing = false;
+
+      // voice send
+      await sendVoiceWS(pcmBuffer, 16000);
+
+      setVoiceState("idle");
+      $('modeText').textContent = "mode: ready";
+    }catch(e){
+      setVoiceState("error");
+      $('modeText').textContent = "mode: error";
+      addMessage("bot", "Voice processing error: " + e, {mode:"voice", time: nowTime()});
+    }
+  }
+
+  // Click-to-toggle mic (Gemini-style)
+  $('micBtn').onclick = async ()=>{
+    if (!recording){
+      addMessage("user", "🎙️ (voice message)", {mode:"voice", time: nowTime()});
+      await startRecording();
+    }else{
+      await stopRecording();
+    }
+  };
+
+  async function sendVoiceWS(pcmArrayBuffer, sampleRate){
+    const wsUrl = $('wsUrl').value.trim();
+    const sessionId = $('sessionId').value.trim();
+    const ttsVoice = $('ttsVoice').value || "";
+
+    // ✅ NEW: STT language selection
+    //const sttLangSel = ($('sttLang') ? $('sttLang').value : "en") || "en";
+    //const sttLang = sttLangSel;// fallback to en for now
+    // ✅ STT language selection (final clean version)
+    const sttLang = $('sttLang').value;
+
+    return new Promise((resolve, reject)=>{
+      const ws = new WebSocket(wsUrl);
+      ws.binaryType = "arraybuffer";
+
+      // placeholder bot bubble for voice response
+      const bot = addMessage("bot", "Listening…", {mode:"voice", time: nowTime()});
+      let audioUrl = null;
+
+      ws.onopen = ()=>{
+        ws.send(JSON.stringify({
+          type:"start",
+          session_id: sessionId,
+          lang: sttLang,
+          sample_rate: sampleRate,
+          want_tts: true,
+          tts_voice: ttsVoice || undefined,
+
+          // ✅ NEW: enable backend streaming TTS
+          stream_tts: true
+        }));
+
+        ws.send(new Uint8Array(pcmArrayBuffer));
+        ws.send(JSON.stringify({type:"stop"}));
+      };
+
+      ws.onmessage = (ev)=>{
+        let data=null;
+        try{ data = JSON.parse(ev.data); }catch(e){ return; }
+
+        if (data.type === "stt_final"){
+          bot.bubble.textContent = "📝 Transcribing…\n" + (data.text || "");
+          scrollToBottom();
+        }
+        else if (data.type === "final"){
+          const answer = (data.text || "").trim();
+          $('langHint').textContent = `Auto language: ${data.language || "unknown"}`;
+          typewriter(bot.bubble, answer, 10);
+        }
+        // ✅ NEW: streaming chunks from backend
+        else if (data.type === "tts_chunk"){
+          enqueueAudioFromB64(data.data_b64, data.mime || "audio/wav");
+        }
+        else if (data.type === "tts_done"){
+          // optional: nothing
+        }
+        // fallback: old single wav
+        else if (data.type === "tts_audio"){
+          const blob = b64ToBlob(data.data_b64, data.mime || "audio/wav");
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          audioUrl = URL.createObjectURL(blob);
+
+          const audioRow = document.createElement('div');
+          audioRow.className = "audioRow";
+          const audio = document.createElement('audio');
+          audio.controls = true;
+          audio.src = audioUrl;
+          audioRow.appendChild(audio);
+          bot.bubble.appendChild(audioRow);
+
+          audio.play().catch(()=>{});
+        }
+        else if (data.type === "error"){
+          bot.bubble.textContent = "Error: " + (data.message || "unknown");
+        }
+      };
+
+      ws.onerror = (e)=> reject(e);
+      ws.onclose = ()=> resolve(true);
+    });
+  }
+</script>
+</body>
+</html>
+
+
